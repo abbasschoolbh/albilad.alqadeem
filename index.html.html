@@ -1,0 +1,1567 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة الصف الإلكتروني | مدرسة البلاد القديم الابتدائية الإعدادية للبنين</title>
+    <!-- خط Tajawal العربي العصري -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome للأيقونات -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- إعدادات Tailwind المخصصة -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        tajawal: ['Tajawal', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        },
+                        tealsoft: {
+                            50: '#f0fdfa',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        /* حركات وانتقالات سلسة */
+        .fade-in {
+            animation: fadeIn 0.35s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .pulse-badge {
+            animation: pulseBadge 2s infinite;
+        }
+        @keyframes pulseBadge {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+        }
+        /* تخصيص شريط التمرير */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* رسم الدائرة الإحصائية */
+        .donut-chart {
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+            transition: stroke-dashoffset 0.8s ease-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- =======================
+         نظام التنبيهات المخصص (Toast)
+         ======================= -->
+    <div id="toast-container" class="fixed top-4 left-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- =======================
+         الشريط العلوي (Navbar)
+         ======================= -->
+    <header class="bg-gradient-to-l from-brand-900 via-brand-800 to-tealsoft-700 text-white shadow-lg sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                <!-- الشعار واسم المدرسة -->
+                <div class="flex items-center gap-3 cursor-pointer" onclick="app.navigate('home')">
+                    <div class="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-sm flex items-center justify-center border border-white/25 shadow-inner shrink-0">
+                        <i class="fa-solid fa-atom text-2xl text-teal-300"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-extrabold leading-tight">منصة الصف الإلكتروني</h1>
+                        <p class="text-xs sm:text-sm text-sky-100 opacity-90">مدرسة البلاد القديم الابتدائية الإعدادية للبنين - مملكة البحرين</p>
+                    </div>
+                </div>
+
+                <!-- أزرار التحكم العلوية -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <button onclick="app.navigate('home')" class="hidden md:flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 transition text-sm font-medium">
+                        <i class="fa-solid fa-house"></i>
+                        <span>الرئيسية</span>
+                    </button>
+                    <button onclick="app.navigate('stats')" class="hidden md:flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 transition text-sm font-medium">
+                        <i class="fa-solid fa-chart-pie"></i>
+                        <span>الإحصائيات</span>
+                    </button>
+                    
+                    <!-- زر لوحة الإدارة مع مؤشر الإشعارات -->
+                    <button id="admin-nav-btn" onclick="app.openAdminAuth()" class="relative flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold text-sm shadow-md transition active:scale-95">
+                        <i class="fa-solid fa-shield-halved"></i>
+                        <span class="hidden sm:inline">لوحة الأدمن</span>
+                        <span id="nav-notif-badge" class="hidden absolute -top-2 -left-2 bg-rose-600 text-white text-xs font-extrabold w-6 h-6 rounded-full flex items-center justify-center shadow-md border-2 border-white pulse-badge">0</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- =======================
+         المحتوى الرئيسي المتغير
+         ======================= -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- 1. الصفحة الرئيسية -->
+        <section id="view-home" class="fade-in space-y-8">
+            <!-- بانر ترحيبي -->
+            <div class="relative overflow-hidden rounded-3xl bg-gradient-to-l from-brand-800 to-tealsoft-600 text-white p-6 sm:p-10 shadow-xl">
+                <div class="relative z-10 max-w-3xl">
+                    <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 text-xs sm:text-sm font-semibold mb-4 backdrop-blur-sm">
+                        <i class="fa-solid fa-book-open"></i> منهج مملكة البحرين التفاعلي
+                    </span>
+                    <h2 class="text-2xl sm:text-4xl font-extrabold mb-3 leading-snug">مرحباً بك في منصتك التعليمية الذكية</h2>
+                    <p class="text-sky-100 text-sm sm:text-lg leading-relaxed mb-6">
+                        اختر القسم الدراسي والصف، وأجب عن الأنشطة التفاعلية المكوّنة من <strong>27 سؤالاً</strong> مع تصحيح فوري دقيق من <strong>100 درجة</strong> وإشعار تلقائي للأستاذ.
+                    </p>
+                    <div class="flex flex-wrap gap-3">
+                        <button onclick="document.getElementById('sections-area').scrollIntoView({behavior:'smooth'})" class="px-6 py-3 rounded-2xl bg-white text-brand-800 font-bold hover:bg-sky-50 transition shadow-md flex items-center gap-2">
+                            <i class="fa-solid fa-rocket"></i> ابدأ التعلم الآن
+                        </button>
+                        <button onclick="app.navigate('stats')" class="px-6 py-3 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-bold transition border border-white/30 flex items-center gap-2">
+                            <i class="fa-solid fa-chart-simple"></i> لوحة الإحصائيات العامة
+                        </button>
+                    </div>
+                </div>
+                <i class="fa-solid fa-flask absolute -left-8 -bottom-10 text-[180px] sm:text-[240px] text-white/10 pointer-events-none"></i>
+            </div>
+
+            <!-- شريط الإحصائيات السريعة -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center text-xl shrink-0">
+                        <i class="fa-solid fa-layer-group"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-500 font-medium">الأقسام التعليمية</p>
+                        <p class="text-xl font-extrabold text-slate-800">قِسمان</p>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-tealsoft-50 text-tealsoft-600 flex items-center justify-center text-xl shrink-0">
+                        <i class="fa-solid fa-users-rectangle"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-500 font-medium">الصفوف الدراسية</p>
+                        <p class="text-xl font-extrabold text-slate-800">4 صفوف</p>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl shrink-0">
+                        <i class="fa-solid fa-list-check"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-500 font-medium">عدد الأسئلة</p>
+                        <p class="text-xl font-extrabold text-slate-800">27 سؤالاً</p>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl shrink-0">
+                        <i class="fa-solid fa-award"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-500 font-medium">الدرجة النهائية</p>
+                        <p class="text-xl font-extrabold text-slate-800">من 100</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- الأقسام الرئيسية (قسمان) -->
+            <div id="sections-area" class="space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+                    <div>
+                        <h3 class="text-2xl font-extrabold text-slate-800">الأقسام الدراسية</h3>
+                        <p class="text-sm text-slate-500">اختر القسم المطلوب لاستعراض الفصول والأنشطة المتاحة</p>
+                    </div>
+                    <!-- تبويبات التبديل بين القسمين -->
+                    <div class="inline-flex bg-slate-200/70 p-1.5 rounded-2xl">
+                        <button id="tab-sec-science" onclick="app.switchSectionTab('science')" class="px-5 py-2.5 rounded-xl text-sm font-bold transition bg-white text-brand-700 shadow-sm">
+                            <i class="fa-solid fa-microscope ml-1.5"></i> القسم الأول: العلوم
+                        </button>
+                        <button id="tab-sec-tech" onclick="app.switchSectionTab('tech')" class="px-5 py-2.5 rounded-xl text-sm font-bold transition text-slate-600 hover:text-slate-900">
+                            <i class="fa-solid fa-laptop-code ml-1.5"></i> القسم الثاني: الأنشطة التفاعلية
+                        </button>
+                    </div>
+                </div>
+
+                <!-- محتوى القسم الأول: العلوم (فصلان + 4 صفوف) -->
+                <div id="panel-sec-science" class="space-y-6 fade-in">
+                    <!-- اختيار الفصل الدراسي -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <button id="btn-sem-1" onclick="app.selectSemester(1)" class="p-5 rounded-2xl border-2 border-brand-600 bg-brand-50 text-right transition flex items-center justify-between shadow-sm">
+                            <div class="flex items-center gap-4">
+                                <div class="w-12 h-12 rounded-2xl bg-brand-600 text-white flex items-center justify-center text-xl">
+                                    <i class="fa-solid fa-1"></i>
+                                </div>
+                                <div>
+                                    <h4 class="text-lg font-extrabold text-brand-900">الفصل الدراسي الأول</h4>
+                                    <p class="text-xs text-brand-700">أنشطة ومراجعات كتاب العلوم - الفصل الأول</p>
+                                </div>
+                            </div>
+                            <span id="status-sem-1" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">متاح</span>
+                        </button>
+
+                        <button id="btn-sem-2" onclick="app.selectSemester(2)" class="p-5 rounded-2xl border-2 border-slate-200 bg-white hover:border-brand-400 text-right transition flex items-center justify-between">
+                            <div class="flex items-center gap-4">
+                                <div class="w-12 h-12 rounded-2xl bg-slate-200 text-slate-700 flex items-center justify-center text-xl">
+                                    <i class="fa-solid fa-2"></i>
+                                </div>
+                                <div>
+                                    <h4 class="text-lg font-extrabold text-slate-800">الفصل الدراسي الثاني</h4>
+                                    <p class="text-xs text-slate-500">أنشطة ومراجعات كتاب العلوم - الفصل الثاني</p>
+                                </div>
+                            </div>
+                            <span id="status-sem-2" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">متاح</span>
+                        </button>
+                    </div>
+
+                    <!-- بطاقات الصفوف الدراسية الأربعة -->
+                    <div id="grades-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                        <!-- يتم توليدها ديناميكياً بواسطة script.js -->
+                    </div>
+                </div>
+
+                <!-- محتوى القسم الثاني: الأنشطة التفاعلية والتكنولوجيا -->
+                <div id="panel-sec-tech" class="hidden space-y-6 fade-in">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+                            <div>
+                                <div class="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-2xl mb-4">
+                                    <i class="fa-solid fa-vial-circle-check"></i>
+                                </div>
+                                <h4 class="text-xl font-extrabold text-slate-800 mb-2">مختبر المفاهيم السريع</h4>
+                                <p class="text-sm text-slate-600 leading-relaxed mb-4">
+                                    تحدي تفاعلي شامل يضم 27 سؤالاً متنوعاً من مهارات الاستقصاء العلمي وتجارب منهج العلوم في البحرين.
+                                </p>
+                            </div>
+                            <button onclick="app.startQuiz('grade6', 1, 'تحدي المختبر التفاعلي')" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold transition">
+                                ابدأ التحدي (27 سؤالاً)
+                            </button>
+                        </div>
+
+                        <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+                            <div>
+                                <div class="w-14 h-14 rounded-2xl bg-tealsoft-50 text-tealsoft-600 flex items-center justify-center text-2xl mb-4">
+                                    <i class="fa-solid fa-earth-asia"></i>
+                                </div>
+                                <h4 class="text-xl font-extrabold text-slate-800 mb-2">ثقافة علمية وبيئية</h4>
+                                <p class="text-sm text-slate-600 leading-relaxed mb-4">
+                                    مراجعة تفاعلية حول الطاقة المتجددة، البيئة البحرية في البحرين، وحماية الموارد الطبيعية.
+                                </p>
+                            </div>
+                            <button onclick="app.startQuiz('grade7', 2, 'الثقافة العلمية والبيئية')" class="w-full py-3 rounded-xl bg-tealsoft-600 hover:bg-tealsoft-700 text-white font-bold transition">
+                                ابدأ النشاط (27 سؤالاً)
+                            </button>
+                        </div>
+
+                        <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+                            <div>
+                                <div class="w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center text-2xl mb-4">
+                                    <i class="fa-solid fa-envelope-open-text"></i>
+                                </div>
+                                <h4 class="text-xl font-extrabold text-slate-800 mb-2">التواصل مع المعلم</h4>
+                                <p class="text-sm text-slate-600 leading-relaxed mb-4">
+                                    لديك استفسار حول درس أو نشاط؟ يمكنك إرسال رسالة مباشرة إلى البريد الإلكتروني المعتمد للمعلم.
+                                </p>
+                            </div>
+                            <button onclick="app.openContactEmail()" class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-paper-plane"></i> مراسلة المعلم
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. صفحة الاختبار التفاعلي (27 سؤالاً) -->
+        <section id="view-quiz" class="hidden fade-in max-w-4xl mx-auto space-y-6">
+            <!-- شريط معلومات الاختبار العلوي -->
+            <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2 mb-1">
+                        <span id="quiz-badge-sem" class="px-3 py-0.5 rounded-full text-xs font-bold bg-brand-100 text-brand-700">الفصل الأول</span>
+                        <span class="px-3 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">الدرجة من 100</span>
+                    </div>
+                    <h2 id="quiz-title" class="text-xl sm:text-2xl font-extrabold text-slate-800">الصف السادس الابتدائي</h2>
+                </div>
+                <button onclick="app.navigate('home')" class="self-start sm:self-center px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold transition flex items-center gap-2">
+                    <i class="fa-solid fa-arrow-right"></i> العودة للرئيسية
+                </button>
+            </div>
+
+            <!-- نموذج بيانات الطالب قبل البدء -->
+            <div id="quiz-intro-card" class="bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-slate-200 text-center space-y-5">
+                <div class="w-20 h-20 mx-auto rounded-3xl bg-brand-50 text-brand-600 flex items-center justify-center text-4xl">
+                    <i class="fa-solid fa-user-graduate"></i>
+                </div>
+                <div>
+                    <h3 class="text-2xl font-extrabold text-slate-800">سجّل بياناتك لبدء النشاط</h3>
+                    <p class="text-slate-500 text-sm mt-1">يتكون النشاط من <strong>27 سؤالاً</strong> من منهج العلوم في مملكة البحرين، وتُحسب الدرجة تلقائياً من <strong>100</strong>.</p>
+                </div>
+                <div class="max-w-md mx-auto space-y-4 text-right">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1.5">الاسم الثلاثي للطالب <span class="text-rose-500">*</span></label>
+                        <input id="student-name-input" type="text" placeholder="مثال: علي حسين محمد" class="w-full px-4 py-3 rounded-2xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1.5">الشعبة / الفصل</label>
+                        <input id="student-class-input" type="text" placeholder="مثال: 6 / 2" class="w-full px-4 py-3 rounded-2xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition">
+                    </div>
+                    <button onclick="app.beginQuestions()" class="w-full py-3.5 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-lg shadow-lg transition active:scale-95">
+                        ابدأ الإجابة على الأسئلة (27)
+                    </button>
+                </div>
+            </div>
+
+            <!-- منطقة الأسئلة التفاعلية -->
+            <div id="quiz-active-area" class="hidden space-y-5">
+                <!-- شريط التقدم -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-2">
+                    <div class="flex items-center justify-between text-sm font-bold">
+                        <span class="text-brand-700">السؤال <span id="q-current-num">1</span> من 27</span>
+                        <span class="text-slate-500">نسبة الإنجاز: <span id="q-progress-pct">4%</span></span>
+                    </div>
+                    <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                        <div id="q-progress-bar" class="h-full bg-gradient-to-l from-tealsoft-500 to-brand-600 rounded-full transition-all duration-300" style="width: 4%;"></div>
+                    </div>
+                </div>
+
+                <!-- بطاقة السؤال -->
+                <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-slate-200 space-y-6">
+                    <div class="flex items-start justify-between gap-4">
+                        <h3 id="q-text" class="text-lg sm:text-xl font-extrabold text-slate-800 leading-relaxed">نص السؤال هنا...</h3>
+                        <span class="shrink-0 w-10 h-10 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center font-extrabold text-sm" id="q-index-badge">1</span>
+                    </div>
+
+                    <!-- الخيارات -->
+                    <div id="q-options-container" class="grid grid-cols-1 gap-3">
+                        <!-- يتم توليدها ديناميكياً -->
+                    </div>
+
+                    <!-- رسالة التغذية الراجعة الفورية مع إيموجي معبر -->
+                    <div id="q-feedback" class="hidden p-4 rounded-2xl flex items-center gap-3 text-sm font-bold fade-in">
+                        <span id="q-feedback-emoji" class="text-3xl">🎉</span>
+                        <span id="q-feedback-text">إجابة رائعة!</span>
+                    </div>
+
+                    <!-- أزرار التنقل -->
+                    <div class="flex items-center justify-between pt-4 border-t border-slate-100">
+                        <button id="btn-prev-q" onclick="app.prevQuestion()" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition disabled:opacity-40" disabled>
+                            <i class="fa-solid fa-chevron-right ml-1"></i> السابق
+                        </button>
+                        <button id="btn-next-q" onclick="app.nextQuestion()" class="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold transition shadow-md">
+                            التالي <i class="fa-solid fa-chevron-left mr-1"></i>
+                        </button>
+                        <button id="btn-submit-quiz" onclick="app.submitQuiz()" class="hidden px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold transition shadow-md flex items-center gap-2">
+                            <i class="fa-solid fa-paper-plane"></i> إرسال النموذج للأستاذ
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- شاشة النتيجة النهائية للطالب -->
+            <div id="quiz-result-card" class="hidden bg-white rounded-3xl p-6 sm:p-10 shadow-xl border border-slate-200 text-center space-y-6 fade-in">
+                <div id="res-emoji" class="text-6xl">🏆</div>
+                <div>
+                    <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-800">تم إرسال النموذج بنجاح!</h3>
+                    <p id="res-student-label" class="text-slate-500 mt-1">أحسنت يا بطل</p>
+                </div>
+
+                <!-- الدرجة من 100 -->
+                <div class="inline-flex flex-col items-center justify-center w-44 h-44 rounded-full bg-gradient-to-br from-brand-50 to-tealsoft-50 border-8 border-brand-500 shadow-inner">
+                    <span id="res-score-100" class="text-5xl font-extrabold text-brand-700">100</span>
+                    <span class="text-sm font-bold text-slate-500 mt-1">من 100 درجة</span>
+                </div>
+
+                <div class="grid grid-cols-3 gap-3 max-w-md mx-auto">
+                    <div class="bg-emerald-50 p-3 rounded-2xl">
+                        <p class="text-xs text-emerald-700 font-bold">إجابات صحيحة</p>
+                        <p id="res-correct-count" class="text-xl font-extrabold text-emerald-800">0</p>
+                    </div>
+                    <div class="bg-rose-50 p-3 rounded-2xl">
+                        <p class="text-xs text-rose-700 font-bold">إجابات خاطئة</p>
+                        <p id="res-wrong-count" class="text-xl font-extrabold text-rose-800">0</p>
+                    </div>
+                    <div class="bg-sky-50 p-3 rounded-2xl">
+                        <p class="text-xs text-sky-700 font-bold">المجموع</p>
+                        <p class="text-xl font-extrabold text-sky-800">27</p>
+                    </div>
+                </div>
+
+                <p class="text-sm text-emerald-700 bg-emerald-50 p-3 rounded-2xl max-w-lg mx-auto font-medium">
+                    <i class="fa-solid fa-bell ml-1"></i> تم تسجيل نتيجتك وإرسال إشعار فوري إلى لوحة المعلم.
+                </p>
+
+                <div class="flex flex-wrap justify-center gap-3 pt-2">
+                    <button onclick="app.sendManualEmailCopy()" class="px-6 py-3 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold shadow-md flex items-center gap-2">
+                        <i class="fa-solid fa-envelope"></i> إرسال نسخة إلى إيميل المعلم
+                    </button>
+                    <button onclick="app.navigate('home')" class="px-6 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">
+                        العودة للصفحة الرئيسية
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. صفحة الإحصائيات العامة (بدون عرض أسماء الطلاب) -->
+        <section id="view-stats" class="hidden fade-in space-y-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-2xl font-extrabold text-slate-800">الإحصائيات العامة للمنصة</h2>
+                    <p class="text-sm text-slate-500">عرض إحصائي شامل لمستوى الإنجاز ونسب النجاح (تحافظ المنصة على خصوصية أسماء الطلاب)</p>
+                </div>
+                <button onclick="app.navigate('home')" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-bold">
+                    <i class="fa-solid fa-arrow-right ml-1"></i> الرئيسية
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- رسم دائري لنسبة النجاح -->
+                <div class="bg-white rounded-3xl p-8 shadow-sm border border-slate-200 flex flex-col items-center text-center">
+                    <h3 class="text-lg font-extrabold text-slate-800 mb-6">معدل النجاح العام (60% فأعلى)</h3>
+                    <div class="relative w-48 h-48">
+                        <svg class="w-full h-full" viewBox="0 0 120 120">
+                            <circle cx="60" cy="60" r="50" fill="none" stroke="#e2e8f0" stroke-width="14"></circle>
+                            <circle id="stat-pass-circle" class="donut-chart" cx="60" cy="60" r="50" fill="none" stroke="#0d9488" stroke-width="14" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314"></circle>
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span id="stat-pass-rate" class="text-3xl font-extrabold text-tealsoft-700">0%</span>
+                            <span class="text-xs text-slate-500 font-bold">نسبة النجاح</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- رسم دائري لمتوسط الدرجات -->
+                <div class="bg-white rounded-3xl p-8 shadow-sm border border-slate-200 flex flex-col items-center text-center">
+                    <h3 class="text-lg font-extrabold text-slate-800 mb-6">متوسط الدرجات العام (من 100)</h3>
+                    <div class="relative w-48 h-48">
+                        <svg class="w-full h-full" viewBox="0 0 120 120">
+                            <circle cx="60" cy="60" r="50" fill="none" stroke="#e2e8f0" stroke-width="14"></circle>
+                            <circle id="stat-avg-circle" class="donut-chart" cx="60" cy="60" r="50" fill="none" stroke="#0284c7" stroke-width="14" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314"></circle>
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span id="stat-avg-score" class="text-3xl font-extrabold text-brand-700">0</span>
+                            <span class="text-xs text-slate-500 font-bold">متوسط الدرجة</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
+                <div class="p-4 rounded-2xl bg-slate-50">
+                    <p class="text-xs text-slate-500 font-bold">إجمالي المشاركات</p>
+                    <p id="stat-total-subs" class="text-2xl font-extrabold text-slate-800 mt-1">0</p>
+                </div>
+                <div class="p-4 rounded-2xl bg-emerald-50">
+                    <p class="text-xs text-emerald-700 font-bold">أعلى درجة مسجلة</p>
+                    <p id="stat-max-score" class="text-2xl font-extrabold text-emerald-800 mt-1">0</p>
+                </div>
+                <div class="p-4 rounded-2xl bg-sky-50">
+                    <p class="text-xs text-sky-700 font-bold">عدد الأسئلة بالنشاط</p>
+                    <p class="text-2xl font-extrabold text-sky-800 mt-1">27</p>
+                </div>
+                <div class="p-4 rounded-2xl bg-amber-50">
+                    <p class="text-xs text-amber-700 font-bold">الصفوف النشطة</p>
+                    <p id="stat-active-grades" class="text-2xl font-extrabold text-amber-800 mt-1">4</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. لوحة تحكم الأدمن (محمية بالرمز السري 131010) -->
+        <section id="view-admin" class="hidden fade-in space-y-6">
+            <div class="bg-slate-900 text-white rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg">
+                <div class="flex items-center gap-4">
+                    <div class="w-14 h-14 rounded-2xl bg-amber-500 text-slate-900 flex items-center justify-center text-2xl font-bold shrink-0">
+                        <i class="fa-solid fa-user-shield"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-2xl font-extrabold">لوحة تحكم المعلم (الأدمن)</h2>
+                        <p class="text-xs sm:text-sm text-slate-300">إدارة الفصول والصفوف، الإشعارات، نتائج الطلاب، والربط بالبريد الإلكتروني</p>
+                    </div>
+                </div>
+                <button onclick="app.logoutAdmin()" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm transition flex items-center gap-2 self-start sm:self-center">
+                    <i class="fa-solid fa-right-from-bracket"></i> تسجيل خروج
+                </button>
+            </div>
+
+            <!-- تبويبات لوحة الأدمن -->
+            <div class="flex flex-wrap gap-2 bg-white p-2 rounded-2xl border border-slate-200 shadow-sm">
+                <button onclick="app.switchAdminTab('notifs')" id="adtab-notifs" class="adtab-btn px-4 py-2.5 rounded-xl text-sm font-bold bg-brand-600 text-white transition flex items-center gap-2">
+                    <i class="fa-solid fa-bell"></i> الإشعارات
+                    <span id="admin-tab-notif-count" class="bg-white/25 px-2 py-0.5 rounded-full text-xs">0</span>
+                </button>
+                <button onclick="app.switchAdminTab('subs')" id="adtab-subs" class="adtab-btn px-4 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition flex items-center gap-2">
+                    <i class="fa-solid fa-table"></i> سجل النتائج
+                </button>
+                <button onclick="app.switchAdminTab('locks')" id="adtab-locks" class="adtab-btn px-4 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition flex items-center gap-2">
+                    <i class="fa-solid fa-lock"></i> قفل/فتح الصفوف
+                </button>
+                <button onclick="app.switchAdminTab('questions')" id="adtab-questions" class="adtab-btn px-4 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition flex items-center gap-2">
+                    <i class="fa-solid fa-circle-question"></i> إدارة الأسئلة
+                </button>
+                <button onclick="app.switchAdminTab('email')" id="adtab-email" class="adtab-btn px-4 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition flex items-center gap-2">
+                    <i class="fa-solid fa-envelope-circle-check"></i> إعدادات الإيميل والربط
+                </button>
+            </div>
+
+            <!-- تبويب 1: مركز الإشعارات -->
+            <div id="adpanel-notifs" class="adpanel bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <h3 class="text-lg font-extrabold text-slate-800">مركز الإشعارات الفوري</h3>
+                    <button onclick="app.markAllNotifsRead()" class="text-xs font-bold text-brand-600 hover:underline">
+                        تحديد الكل كمقروء
+                    </button>
+                </div>
+                <div id="admin-notifs-list" class="space-y-3 max-h-[420px] overflow-y-auto pl-1">
+                    <!-- يتم التوليد ديناميكياً -->
+                </div>
+            </div>
+
+            <!-- تبويب 2: جدول نتائج الطلاب (خاص بالأدمن فقط) -->
+            <div id="adpanel-subs" class="adpanel hidden bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                    <h3 class="text-lg font-extrabold text-slate-800">جدول تسليمات ودرجات الطلاب</h3>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="app.exportData('csv')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5">
+                            <i class="fa-solid fa-file-csv"></i> تصدير CSV
+                        </button>
+                        <button onclick="app.exportData('json')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center gap-1.5">
+                            <i class="fa-solid fa-code"></i> تصدير JSON
+                        </button>
+                        <button onclick="app.clearAllSubmissions()" class="px-4 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold">
+                            مسح السجل
+                        </button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-right border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                                <th class="p-3 font-bold">#</th>
+                                <th class="p-3 font-bold">اسم الطالب</th>
+                                <th class="p-3 font-bold">الشعبة</th>
+                                <th class="p-3 font-bold">الصف</th>
+                                <th class="p-3 font-bold">الفصل</th>
+                                <th class="p-3 font-bold">الدرجة (100)</th>
+                                <th class="p-3 font-bold">الوقت والتاريخ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-subs-tbody" class="divide-y divide-slate-100">
+                            <!-- يتم التوليد ديناميكياً -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- تبويب 3: قفل وفتح الفصول والصفوف -->
+            <div id="adpanel-locks" class="adpanel hidden bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-6">
+                <!-- أزرار التحكم السريع ومؤشر المزامنة -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                    <div>
+                        <h3 class="text-sm font-extrabold text-slate-800">التحكم السريع لجميع الأجهزة</h3>
+                        <p class="text-xs text-slate-500">أي تغيير هنا ينعكس فوراً على هواتف وحواسيب الطلاب</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="app.setAllLocks(true)" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+                            <i class="fa-solid fa-lock"></i> قفل الكل فوراً
+                        </button>
+                        <button onclick="app.setAllLocks(false)" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+                            <i class="fa-solid fa-lock-open"></i> فتح الكل
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="text-lg font-extrabold text-slate-800 mb-3">التحكم في الفصول الدراسية</h3>
+                    <div id="admin-locks-semesters" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- ديناميكي -->
+                    </div>
+                </div>
+                <div class="border-t border-slate-100 pt-5">
+                    <h3 class="text-lg font-extrabold text-slate-800 mb-3">التحكم في الصفوف الدراسية</h3>
+                    <div id="admin-locks-grades" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <!-- ديناميكي -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- تبويب 4: إدارة الأسئلة (إضافة سؤال مخصص) -->
+            <div id="adpanel-questions" class="adpanel hidden bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-6">
+                <h3 class="text-lg font-extrabold text-slate-800">إضافة سؤال جديد مخصص</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50 p-5 rounded-2xl border border-slate-200">
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">نص السؤال</label>
+                        <input id="new-q-text" type="text" placeholder="اكتب نص السؤال العلمي..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">الصف المستهدف</label>
+                        <select id="new-q-grade" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm">
+                            <option value="grade6">السادس الابتدائي</option>
+                            <option value="grade7">الأول الإعدادي</option>
+                            <option value="grade8">الثاني الإعدادي</option>
+                            <option value="grade9">الثالث الإعدادي</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">رقم الإجابة الصحيحة (1 إلى 4)</label>
+                        <select id="new-q-correct" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm">
+                            <option value="0">الخيار الأول</option>
+                            <option value="1">الخيار الثاني</option>
+                            <option value="2">الخيار الثالث</option>
+                            <option value="3">الخيار الرابع</option>
+                        </select>
+                    </div>
+                    <input id="new-q-opt0" type="text" placeholder="الخيار الأول" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm">
+                    <input id="new-q-opt1" type="text" placeholder="الخيار الثاني" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm">
+                    <input id="new-q-opt2" type="text" placeholder="الخيار الثالث" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm">
+                    <input id="new-q-opt3" type="text" placeholder="الخيار الرابع" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm">
+                    <button onclick="app.addCustomQuestion()" class="md:col-span-2 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm transition">
+                        <i class="fa-solid fa-plus ml-1"></i> حفظ وإضافة السؤال
+                    </button>
+                </div>
+
+                <div>
+                    <h4 class="text-sm font-extrabold text-slate-700 mb-2">الأسئلة المخصصة المضافة:</h4>
+                    <div id="custom-questions-list" class="space-y-2"></div>
+                </div>
+            </div>
+
+            <!-- تبويب 5: إعدادات الإشعارات والبريد الإلكتروني -->
+            <div id="adpanel-email" class="adpanel hidden bg-white rounded-3xl p-6 shadow-sm border border-slate-200 space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1.5">البريد الإلكتروني للأدمن (الذي تستخدمه الآن)</label>
+                        <input id="admin-email-input" type="email" placeholder="example@gmail.com" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:border-brand-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1.5">رابط Google Apps Script (Webhook اختياري للمزامنة عبر الأجهزة)</label>
+                        <input id="admin-webhook-input" type="url" placeholder="https://script.google.com/macros/s/..." class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:border-brand-500 outline-none">
+                    </div>
+                </div>
+                <button onclick="app.saveEmailSettings()" class="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm">
+                    <i class="fa-solid fa-floppy-disk ml-1"></i> حفظ إعدادات الإيميل والإشعارات
+                </button>
+
+                <!-- شرح كود Google Apps Script الجاهز للنسخ -->
+                <div class="bg-slate-900 text-slate-100 rounded-2xl p-5 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-bold text-amber-400 text-sm"><i class="fa-solid fa-code ml-1"></i> كود Google Apps Script لإرسال الإيميل تلقائياً على جميع الأجهزة</h4>
+                        <button onclick="app.copyAppsScript()" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold">
+                            نسخ الكود
+                        </button>
+                    </div>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        افتح ملف <strong>Google Sheets</strong> جديد -> اذهب إلى <strong>Extensions (الإضافات)</strong> -> <strong>Apps Script</strong> -> الصق الكود أدناه -> اضغط <strong>Deploy -> New Deployment -> Web App</strong> واجعل الوصول <strong>Anyone</strong>، ثم ضع الرابط الناتج في الحقل أعلاه.
+                    </p>
+                    <pre id="apps-script-code" class="bg-slate-950 p-4 rounded-xl text-xs text-emerald-300 overflow-x-auto text-left" dir="ltr">function doPost(e) {
+  var data = JSON.parse(e.postData.contents);
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  sheet.appendRow([new Date(), data.studentName, data.studentClass, data.gradeLabel, data.semesterLabel, data.score + "/100"]);
+  var email = data.adminEmail || Session.getActiveUser().getEmail();
+  MailApp.sendEmail({
+    to: email,
+    subject: "إشعار تسليم نشاط جديد: " + data.studentName + " (" + data.score + "/100)",
+    body: "قام الطالب: " + data.studentName + "\nالشعبة: " + data.studentClass + "\nالصف: " + data.gradeLabel + "\nالفصل: " + data.semesterLabel + "\nالدرجة: " + data.score + " من 100"
+  });
+  return ContentService.createTextOutput(JSON.stringify({status: "ok"})).setMimeType(ContentService.MimeType.JSON);
+}</pre>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- =======================
+         نافذة تسجيل دخول الأدمن (PIN: 131010)
+         ======================= -->
+    <div id="admin-auth-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 sm:p-8 shadow-2xl space-y-5 fade-in text-center">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-3xl">
+                <i class="fa-solid fa-key"></i>
+            </div>
+            <div>
+                <h3 class="text-xl font-extrabold text-slate-800">دخول لوحة الإدارة (الأدمن)</h3>
+                <p class="text-xs text-slate-500 mt-1">الرجاء إدخال الرقم السري للمتابعة</p>
+            </div>
+            <input id="admin-pin-input" type="password" maxlength="10" placeholder="••••••" class="w-full text-center tracking-[0.4em] text-2xl font-extrabold px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-amber-500 outline-none">
+            <p id="admin-pin-error" class="hidden text-xs font-bold text-rose-600">الرقم السري غير صحيح! حاول مرة أخرى.</p>
+            <div class="flex gap-2">
+                <button onclick="app.verifyAdminPin()" class="flex-1 py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-900 font-extrabold transition">
+                    دخول
+                </button>
+                <button onclick="app.closeAdminAuth()" class="px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition">
+                    إلغاء
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =======================
+         تذييل الصفحة (Footer)
+         ======================= -->
+    <footer class="bg-white border-t border-slate-200 mt-12 py-6">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs sm:text-sm text-slate-500">
+            <p class="font-bold text-slate-700">مدرسة البلاد القديم الابتدائية الإعدادية للبنين - مملكة البحرين</p>
+            <p>جميع الحقوق محفوظة &copy; 2026 | منصة الصف الإلكتروني</p>
+        </div>
+    </footer>
+
+    <!-- =========================================================================
+         منطق التطبيق البرمجي (script.js) مع المزامنة السحابية الفورية
+         ========================================================================= -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, addDoc, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        /* إعدادات وثوابت النظام */
+        const ADMIN_PIN = "131010";
+        const appId = typeof __app_id !== "undefined" ? __app_id : "default-app-id";
+        let firebaseApp, db, auth, currentUser = null;
+        let initialSubsLoaded = false;
+
+        /* تعريف الصفوف الدراسية */
+        const GRADES = [
+            { id: "grade6", label: "الصف السادس الابتدائي", icon: "fa-seedling", color: "from-sky-500 to-blue-600", desc: "الخلايا، الأنظمة البيئية، المادة والطاقة" },
+            { id: "grade7", label: "الصف الأول الإعدادي", icon: "fa-dna", color: "from-teal-500 to-emerald-600", desc: "الطبيعة العلمية، الصخور، القوة والحركة" },
+            { id: "grade8", label: "الصف الثاني الإعدادي", icon: "fa-bolt", color: "from-indigo-500 to-purple-600", desc: "الذرة والعناصر، الكهرباء، أجهزة الجسم" },
+            { id: "grade9", label: "الصف الثالث الإعدادي", icon: "fa-atom", color: "from-rose-500 to-orange-600", desc: "التفاعلات الكيميائية، الوراثة، الفضاء" }
+        ];
+
+        /* بنك الأسئلة الأساسي (27 سؤالاً مستوحى من منهج العلوم في البحرين) */
+        const BASE_QUESTIONS_27 = [
+            { q: "ما هي الوحدة الأساسية لبناء جسم الكائن الحي ووظيفته؟", options: ["الخلية", "النسيج", "العضو", "الجهاز"], a: 0 },
+            { q: "أي من الأجزاء التالية يوجد في الخلية النباتية ولا يوجد في الخلية الحيوانية؟", options: ["النواة", "الجدار الخلوي", "السيتوبلازم", "الغشاء البلازمي"], a: 1 },
+            { q: "العملية التي تصنع فيها النباتات غذاءها باستخدام ضوء الشمس تُسمى:", options: ["التنفس الخلوي", "البناء الضوئي", "النتح", "الهضم"], a: 1 },
+            { q: "ما هو الغاز الذي تحتاجه النباتات للقيام بعملية البناء الضوئي؟", options: ["الأكسجين", "النيتروجين", "ثاني أكسيد الكربون", "الهيدروجين"], a: 2 },
+            { q: "يُسمى الحيوان الذي يتغذى على النباتات والحيوانات معاً:", options: ["آكل أعشاب", "آكل لحوم", "قارت (متنوع الغذاء)", "مُحلّل"], a: 2 },
+            { q: "ما حالة المادة التي لها شكل ثابت وحجم ثابت؟", options: ["الصلبة", "السائلة", "الغازية", "البلازما"], a: 0 },
+            { q: "تحوّل المادة من الحالة السائلة إلى الحالة الغازية يُسمى:", options: ["التجمد", "الانصهار", "التبخر", "التكثف"], a: 2 },
+            { q: "أي من المصادر التالية يُعد من مصادر الطاقة المتجددة؟", options: ["الفحم الحجري", "النفط", "الطاقة الشمسية", "الغاز الطبيعي"], a: 2 },
+            { q: "وحدة قياس القوة في النظام الدولي للوحدات هي:", options: ["المتر", "النيوتن", "الثانية", "الكيلوجرام"], a: 1 },
+            { q: "ما القوة التي تجذب الأجسام نحو مركز الأرض؟", options: ["الاحتكاك", "الجاذبية", "المغناطيسية", "الشد"], a: 1 },
+            { q: "أي من الكواكب التالية يُعد الأقرب إلى الشمس؟", options: ["الأرض", "المريخ", "عطارد", "الزهرة"], a: 2 },
+            { q: "الجسيمات ذات الشحنة الموجبة داخل نواة الذرة تُسمى:", options: ["إلكترونات", "بروتونات", "نيوترونات", "جزيئات"], a: 1 },
+            { q: "الجسيمات ذات الشحنة السالبة التي تدور حول نواة الذرة هي:", options: ["الإلكترونات", "البروتونات", "النيوترونات", "الأيونات"], a: 0 },
+            { q: "ما نوع الصخور التي تتكون نتيجة تبريد الصهارة (الماجما)؟", options: ["رسوبية", "متحولة", "نارية", "جيرية"], a: 2 },
+            { q: "أي من التالي يُعد مثالاً على التغير الكيميائي؟", options: ["ذوبان الجليد", "تقطيع الورق", "صدأ الحديد", "غليان الماء"], a: 2 },
+            { q: "العضو المسؤول عن ضخ الدم إلى جميع أجزاء جسم الإنسان هو:", options: ["الرئة", "القلب", "المعدة", "الكلية"], a: 1 },
+            { q: "أين يتم تبادل الغازات (الأكسجين وثاني أكسيد الكربون) في جسم الإنسان؟", options: ["المعدة", "الحويصلات الهوائية في الرئتين", "الكبد", "الأمعاء الغليظة"], a: 1 },
+            { q: "أي جهاز يتحكم في جميع أنشطة الجسم وينسق بينها؟", options: ["الجهاز الهضمي", "الجهاز التنفسي", "الجهاز العصبي", "الجهاز الهيكلي"], a: 2 },
+            { q: "السرعة تُحسب بقسمة:", options: ["المسافة على الزمن", "الزمن على المسافة", "الكتلة على الحجم", "القوة على المساحة"], a: 0 },
+            { q: "ما الأداة المستخدمة لقياس درجة الحرارة؟", options: ["البارومتر", "الثرمومتر", "الأميتر", "الفولتميتر"], a: 1 },
+            { q: "الرمز الكيميائي لعنصر الأكسجين هو:", options: ["H", "O", "C", "N"], a: 1 },
+            { q: "ما نوع التوصيل الذي إذا احترق فيه مصباح واحد تنطفئ باقي المصابيح؟", options: ["التوصيل على التوالي", "التوصيل على التوازي", "التوصيل المفتوح", "التوصيل المزدوج"], a: 0 },
+            { q: "الطبقة الرقيقة التي تحمي الأرض من الأشعة فوق البنفسجية الضارة هي:", options: ["طبقة الأوزون", "طبقة الغيوم", "طبقة التربة", "القشرة الأرضية"], a: 0 },
+            { q: "تنتقل الصفات الوراثية من الآباء إلى الأبناء عن طريق:", options: ["الدم", "الجينات (DNA)", "العظام", "الجلد"], a: 1 },
+            { q: "المادة التي تتكون من نوع واحد من الذرات تُسمى:", options: ["مركباً", "مخلوطاً", "عنصراً", "محلولاً"], a: 2 },
+            { q: "أي من المواد التالية يُعد موصلاً جيداً للكهرباء؟", options: ["البلاستيك", "الخشب", "النحاس", "المطاط"], a: 2 },
+            { q: "أفضل طريقة للحفاظ على البيئة البحرية في مملكة البحرين هي:", options: ["إلقاء المخلفات في البحر", "ترشيد الاستهلاك ومنع التلوث", "الصيد الجائر", "ردم السواحل دون تخطيط"], a: 1 }
+        ];
+
+        const app = {
+            state: {
+                currentView: "home",
+                selectedSemester: 1,
+                isAdmin: false,
+                submissions: [],
+                // افتراضياً يكون كل شيء مقفولاً حتى يفتحه الأدمن
+                locks: {
+                    sem1: true, sem2: true,
+                    grade6: true, grade7: true, grade8: true, grade9: true
+                },
+                customQuestions: [],
+                settings: {
+                    adminEmail: "",
+                    webhookUrl: ""
+                },
+                quiz: {
+                    active: false,
+                    gradeId: "grade6",
+                    gradeLabel: "",
+                    semester: 1,
+                    studentName: "",
+                    studentClass: "",
+                    questions: [],
+                    currentIndex: 0,
+                    answers: [],
+                    lastResult: null
+                }
+            },
+
+            /* تهيئة التطبيق والاتصال بـ Firebase Firestore */
+            async init() {
+                this.renderGrades();
+                this.updateSemesterButtons();
+                this.updateNotifBadges();
+                this.navigate("home");
+
+                try {
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    firebaseApp = initializeApp(firebaseConfig);
+                    db = getFirestore(firebaseApp);
+                    auth = getAuth(firebaseApp);
+
+                    // تسجيل الدخول أولاً قبل أي استعلام
+                    if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                    currentUser = auth.currentUser;
+                    this.setupRealtimeListeners();
+                } catch (err) {
+                    console.error("خطأ في الاتصال السحابي:", err);
+                }
+            },
+
+            /* الاستماع الفوري (onSnapshot) لجميع الأجهزة بدون إعادة تحميل */
+            setupRealtimeListeners() {
+                if (!currentUser) return;
+
+                // 1. مزامنة حالة القفل والفتح
+                const locksDocRef = doc(db, "artifacts", appId, "public", "data", "platform_state", "locks");
+                onSnapshot(locksDocRef, (snap) => {
+                    if (snap.exists()) {
+                        this.state.locks = { ...this.state.locks, ...snap.data() };
+                    } else {
+                        // إنشاء الوثيقة الافتراضية (الكل مقفول)
+                        setDoc(locksDocRef, this.state.locks).catch(() => {});
+                    }
+                    this.updateSemesterButtons();
+                    this.renderGrades();
+                    if (this.state.currentView === "admin") {
+                        this.renderAdminDashboard();
+                    }
+                }, (error) => {
+                    console.error("خطأ في مزامنة الأقفال:", error);
+                });
+
+                // 2. مزامنة إعدادات الإيميل والربط
+                const settingsDocRef = doc(db, "artifacts", appId, "public", "data", "platform_state", "settings");
+                onSnapshot(settingsDocRef, (snap) => {
+                    if (snap.exists()) {
+                        this.state.settings = { ...this.state.settings, ...snap.data() };
+                        if (this.state.currentView === "admin") {
+                            document.getElementById("admin-email-input").value = this.state.settings.adminEmail || "";
+                            document.getElementById("admin-webhook-input").value = this.state.settings.webhookUrl || "";
+                        }
+                    }
+                }, (error) => {
+                    console.error("خطأ في مزامنة الإعدادات:", error);
+                });
+
+                // 3. مزامنة تسليمات الطلاب والإشعارات الفورية
+                const subsColRef = collection(db, "artifacts", appId, "public", "data", "submissions");
+                onSnapshot(subsColRef, (snapshot) => {
+                    const docs = [];
+                    let hasNewSub = false;
+                    snapshot.docChanges().forEach((change) => {
+                        if (change.type === "added" && initialSubsLoaded) {
+                            hasNewSub = true;
+                        }
+                    });
+                    snapshot.forEach((d) => {
+                        docs.push({ docId: d.id, ...d.data() });
+                    });
+                    // ترتيب تنازلي في الذاكرة (بدون orderBy في Firestore)
+                    docs.sort((a, b) => (b.id || 0) - (a.id || 0));
+                    this.state.submissions = docs;
+                    initialSubsLoaded = true;
+
+                    this.updateNotifBadges();
+                    if (this.state.currentView === "stats") this.renderPublicStats();
+                    if (this.state.currentView === "admin") this.renderAdminDashboard();
+
+                    if (hasNewSub && this.state.isAdmin) {
+                        this.playNotifSound();
+                        this.showToast("وصل إشعار جديد! قام طالب بإرسال النموذج الآن.", "success");
+                    }
+                }, (error) => {
+                    console.error("خطأ في مزامنة النتائج:", error);
+                });
+
+                // 4. مزامنة الأسئلة المخصصة
+                const customQColRef = collection(db, "artifacts", appId, "public", "data", "custom_questions");
+                onSnapshot(customQColRef, (snapshot) => {
+                    const qs = [];
+                    snapshot.forEach((d) => {
+                        qs.push({ docId: d.id, ...d.data() });
+                    });
+                    qs.sort((a, b) => (b.id || 0) - (a.id || 0));
+                    this.state.customQuestions = qs;
+                    if (this.state.currentView === "admin") this.renderCustomQuestions();
+                }, (error) => {
+                    console.error("خطأ في مزامنة الأسئلة:", error);
+                });
+            },
+
+            /* صوت تنبيه لطيف للأدمن عند وصول تسليم جديد */
+            playNotifSound() {
+                try {
+                    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = "sine";
+                    osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5
+                    osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.15); // A5
+                    gain.gain.setValueAtTime(0.15, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.45);
+                } catch (e) {}
+            },
+
+            /* نظام الإشعارات المنبثقة (Toast) */
+            showToast(msg, type = "info") {
+                const container = document.getElementById("toast-container");
+                const colors = {
+                    success: "bg-emerald-600 text-white",
+                    error: "bg-rose-600 text-white",
+                    warning: "bg-amber-500 text-slate-900",
+                    info: "bg-slate-800 text-white"
+                };
+                const el = document.createElement("div");
+                el.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-xl font-bold text-sm flex items-center gap-2 fade-in ${colors[type] || colors.info}`;
+                el.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check' : type === 'error' ? 'fa-circle-xmark' : 'fa-circle-info'}"></i><span>${msg}</span>`;
+                container.appendChild(el);
+                setTimeout(() => { el.remove(); }, 3500);
+            },
+
+            /* التنقل بين الصفحات */
+            navigate(view) {
+                ["home", "quiz", "stats", "admin"].forEach(v => {
+                    document.getElementById(`view-${v}`).classList.add("hidden");
+                });
+                document.getElementById(`view-${view}`).classList.remove("hidden");
+                this.state.currentView = view;
+                window.scrollTo({ top: 0, behavior: "smooth" });
+
+                if (view === "stats") this.renderPublicStats();
+                if (view === "admin") this.renderAdminDashboard();
+            },
+
+            /* التبديل بين القسم الأول والثاني */
+            switchSectionTab(tab) {
+                const isSci = tab === "science";
+                document.getElementById("panel-sec-science").classList.toggle("hidden", !isSci);
+                document.getElementById("panel-sec-tech").classList.toggle("hidden", isSci);
+
+                document.getElementById("tab-sec-science").className = isSci
+                    ? "px-5 py-2.5 rounded-xl text-sm font-bold transition bg-white text-brand-700 shadow-sm"
+                    : "px-5 py-2.5 rounded-xl text-sm font-bold transition text-slate-600 hover:text-slate-900";
+                document.getElementById("tab-sec-tech").className = !isSci
+                    ? "px-5 py-2.5 rounded-xl text-sm font-bold transition bg-white text-brand-700 shadow-sm"
+                    : "px-5 py-2.5 rounded-xl text-sm font-bold transition text-slate-600 hover:text-slate-900";
+            },
+
+            /* اختيار الفصل الدراسي */
+            selectSemester(sem) {
+                if (this.state.locks[`sem${sem}`] && !this.state.isAdmin) {
+                    this.showToast(`عذراً، الفصل الدراسي ${sem === 1 ? 'الأول' : 'الثاني'} مغلق حالياً من قِبل المعلم.`, "warning");
+                    return;
+                }
+                this.state.selectedSemester = sem;
+                this.updateSemesterButtons();
+                this.renderGrades();
+            },
+
+            updateSemesterButtons() {
+                [1, 2].forEach(s => {
+                    const btn = document.getElementById(`btn-sem-${s}`);
+                    const status = document.getElementById(`status-sem-${s}`);
+                    const locked = this.state.locks[`sem${s}`];
+                    status.textContent = locked ? "مغلق 🔒" : "متاح";
+                    status.className = locked
+                        ? "px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700"
+                        : "px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700";
+
+                    if (this.state.selectedSemester === s) {
+                        btn.className = "p-5 rounded-2xl border-2 border-brand-600 bg-brand-50 text-right transition flex items-center justify-between shadow-sm";
+                    } else {
+                        btn.className = "p-5 rounded-2xl border-2 border-slate-200 bg-white hover:border-brand-400 text-right transition flex items-center justify-between";
+                    }
+                });
+            },
+
+            /* رسم بطاقات الصفوف الدراسية الأربعة */
+            renderGrades() {
+                const grid = document.getElementById("grades-grid");
+                const semLocked = this.state.locks[`sem${this.state.selectedSemester}`];
+                grid.innerHTML = GRADES.map(g => {
+                    const isLocked = semLocked || this.state.locks[g.id];
+                    return `
+                        <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm hover:shadow-lg transition flex flex-col justify-between group">
+                            <div>
+                                <div class="flex items-center justify-between mb-4">
+                                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${g.color} text-white flex items-center justify-center text-xl shadow-md">
+                                        <i class="fa-solid ${g.icon}"></i>
+                                    </div>
+                                    <span class="px-2.5 py-1 rounded-full text-xs font-bold ${isLocked ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">
+                                        ${isLocked ? 'مغلق' : 'مفتوح'}
+                                    </span>
+                                </div>
+                                <h4 class="text-lg font-extrabold text-slate-800 mb-1">${g.label}</h4>
+                                <p class="text-xs text-slate-500 leading-relaxed mb-4">${g.desc}</p>
+                            </div>
+                            <button onclick="app.startQuiz('${g.id}', ${this.state.selectedSemester}, '${g.label}')"
+                                class="w-full py-2.5 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 ${isLocked ? 'bg-slate-200 text-slate-500 cursor-not-allowed' : 'bg-brand-600 hover:bg-brand-700 text-white shadow-sm'}">
+                                <i class="fa-solid ${isLocked ? 'fa-lock' : 'fa-play'}"></i>
+                                ${isLocked ? 'النشاط مغلق' : 'دخول النشاط (27 سؤالاً)'}
+                            </button>
+                        </div>
+                    `;
+                }).join("");
+            },
+
+            /* بدء صفحة الاختبار */
+            startQuiz(gradeId, semester, label) {
+                if ((this.state.locks[`sem${semester}`] || this.state.locks[gradeId]) && !this.state.isAdmin) {
+                    this.showToast("عذراً، هذا النشاط مغلق حالياً من قِبل المعلم.", "warning");
+                    return;
+                }
+                const customForGrade = this.state.customQuestions.filter(q => q.grade === gradeId);
+                let combined = [...customForGrade, ...BASE_QUESTIONS_27];
+                combined = combined.slice(0, 27);
+
+                this.state.quiz = {
+                    active: true,
+                    gradeId,
+                    gradeLabel: label,
+                    semester,
+                    studentName: "",
+                    studentClass: "",
+                    questions: combined,
+                    currentIndex: 0,
+                    answers: new Array(27).fill(null),
+                    lastResult: null
+                };
+
+                document.getElementById("quiz-badge-sem").textContent = semester === 1 ? "الفصل الدراسي الأول" : "الفصل الدراسي الثاني";
+                document.getElementById("quiz-title").textContent = label;
+                document.getElementById("quiz-intro-card").classList.remove("hidden");
+                document.getElementById("quiz-active-area").classList.add("hidden");
+                document.getElementById("quiz-result-card").classList.add("hidden");
+                document.getElementById("student-name-input").value = "";
+                document.getElementById("student-class-input").value = "";
+
+                this.navigate("quiz");
+            },
+
+            beginQuestions() {
+                const name = document.getElementById("student-name-input").value.trim();
+                const cls = document.getElementById("student-class-input").value.trim() || "غير محدد";
+                if (!name) {
+                    this.showToast("الرجاء إدخال اسم الطالب الثلاثي للبدء.", "error");
+                    return;
+                }
+                this.state.quiz.studentName = name;
+                this.state.quiz.studentClass = cls;
+
+                document.getElementById("quiz-intro-card").classList.add("hidden");
+                document.getElementById("quiz-active-area").classList.remove("hidden");
+                this.renderQuestion();
+            },
+
+            renderQuestion() {
+                const qObj = this.state.quiz;
+                const idx = qObj.currentIndex;
+                const item = qObj.questions[idx];
+                const userAns = qObj.answers[idx];
+
+                document.getElementById("q-current-num").textContent = idx + 1;
+                document.getElementById("q-index-badge").textContent = idx + 1;
+                const pct = Math.round(((idx + 1) / 27) * 100);
+                document.getElementById("q-progress-pct").textContent = `${pct}%`;
+                document.getElementById("q-progress-bar").style.width = `${pct}%`;
+                document.getElementById("q-text").textContent = item.q;
+
+                const container = document.getElementById("q-options-container");
+                container.innerHTML = item.options.map((opt, oIdx) => {
+                    let style = "border-slate-200 bg-white hover:border-brand-400 text-slate-800";
+                    if (userAns !== null) {
+                        if (oIdx === item.a) style = "border-emerald-500 bg-emerald-50 text-emerald-900 font-extrabold";
+                        else if (oIdx === userAns && userAns !== item.a) style = "border-rose-500 bg-rose-50 text-rose-900";
+                        else style = "border-slate-100 bg-slate-50 text-slate-400";
+                    }
+                    return `
+                        <button onclick="app.selectOption(${oIdx})" ${userAns !== null ? 'disabled' : ''}
+                            class="w-full text-right p-4 rounded-2xl border-2 transition flex items-center gap-3 ${style}">
+                            <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-xs shrink-0">${oIdx + 1}</span>
+                            <span class="text-sm sm:text-base font-medium">${opt}</span>
+                        </button>
+                    `;
+                }).join("");
+
+                const fb = document.getElementById("q-feedback");
+                if (userAns !== null) {
+                    fb.classList.remove("hidden");
+                    const isCorrect = userAns === item.a;
+                    fb.className = `p-4 rounded-2xl flex items-center gap-3 text-sm font-bold fade-in ${isCorrect ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`;
+                    document.getElementById("q-feedback-emoji").textContent = isCorrect ? "🌟" : "💡";
+                    document.getElementById("q-feedback-text").textContent = isCorrect
+                        ? "أحسنت! إجابة صحيحة وممتازة."
+                        : `إجابة غير صحيحة. الإجابة الصحيحة هي: ${item.options[item.a]}`;
+                } else {
+                    fb.classList.add("hidden");
+                }
+
+                document.getElementById("btn-prev-q").disabled = idx === 0;
+                const isLast = idx === 26;
+                document.getElementById("btn-next-q").classList.toggle("hidden", isLast);
+                document.getElementById("btn-submit-quiz").classList.toggle("hidden", !isLast);
+            },
+
+            selectOption(oIdx) {
+                if (this.state.quiz.answers[this.state.quiz.currentIndex] !== null) return;
+                this.state.quiz.answers[this.state.quiz.currentIndex] = oIdx;
+                this.renderQuestion();
+            },
+
+            nextQuestion() {
+                if (this.state.quiz.currentIndex < 26) {
+                    this.state.quiz.currentIndex++;
+                    this.renderQuestion();
+                }
+            },
+
+            prevQuestion() {
+                if (this.state.quiz.currentIndex > 0) {
+                    this.state.quiz.currentIndex--;
+                    this.renderQuestion();
+                }
+            },
+
+            /* تسليم الاختبار وحفظه في Firebase لإشعار جميع أجهزة الأدمن فوراً */
+            async submitQuiz() {
+                if (!currentUser) {
+                    this.showToast("لا يوجد اتصال سحابي حالياً، يرجى المحاولة بعد قليل.", "error");
+                    return;
+                }
+                const q = this.state.quiz;
+                let correct = 0;
+                q.questions.forEach((item, idx) => {
+                    if (q.answers[idx] === item.a) correct++;
+                });
+                const wrong = 27 - correct;
+                const score100 = Math.round((correct / 27) * 100);
+
+                const submission = {
+                    id: Date.now(),
+                    studentName: q.studentName,
+                    studentClass: q.studentClass,
+                    gradeId: q.gradeId,
+                    gradeLabel: q.gradeLabel,
+                    semester: q.semester,
+                    semesterLabel: q.semester === 1 ? "الفصل الأول" : "الفصل الثاني",
+                    correct,
+                    wrong,
+                    score: score100,
+                    timestamp: new Date().toLocaleString("ar-BH"),
+                    read: false
+                };
+
+                try {
+                    const subsColRef = collection(db, "artifacts", appId, "public", "data", "submissions");
+                    await addDoc(subsColRef, submission);
+                } catch (e) {
+                    console.error("خطأ في حفظ النتيجة:", e);
+                    this.showToast("حدث خطأ أثناء إرسال النموذج.", "error");
+                    return;
+                }
+
+                this.state.quiz.lastResult = submission;
+
+                if (this.state.settings.webhookUrl) {
+                    fetch(this.state.settings.webhookUrl, {
+                        method: "POST",
+                        mode: "no-cors",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            ...submission,
+                            adminEmail: this.state.settings.adminEmail
+                        })
+                    }).catch(() => {});
+                }
+
+                document.getElementById("quiz-active-area").classList.add("hidden");
+                document.getElementById("quiz-result-card").classList.remove("hidden");
+                document.getElementById("res-student-label").textContent = `أحسنت يا ${submission.studentName} (${submission.gradeLabel})`;
+                document.getElementById("res-score-100").textContent = score100;
+                document.getElementById("res-correct-count").textContent = correct;
+                document.getElementById("res-wrong-count").textContent = wrong;
+                document.getElementById("res-emoji").textContent = score100 >= 85 ? "🏆" : score100 >= 60 ? "🎉" : "💪";
+
+                this.showToast("تم إرسال النموذج وإشعار المعلم بنجاح!", "success");
+            },
+
+            sendManualEmailCopy() {
+                const res = this.state.quiz.lastResult;
+                if (!res) return;
+                const to = this.state.settings.adminEmail || "";
+                const subject = encodeURIComponent(`تسليم نشاط علوم: ${res.studentName} - الدرجة ${res.score}/100`);
+                const body = encodeURIComponent(
+                    `مرحباً أستاذي العزيز،\n\nتم إرسال نموذج النشاط التفاعلي:\n- اسم الطالب: ${res.studentName}\n- الشعبة: ${res.studentClass}\n- الصف: ${res.gradeLabel}\n- الفصل: ${res.semesterLabel}\n- الدرجة: ${res.score} من 100 (${res.correct}/27 إجابة صحيحة)\n- الوقت: ${res.timestamp}`
+                );
+                window.location.href = `mailto:${to}?subject=${subject}&body=${body}`;
+            },
+
+            openContactEmail() {
+                const to = this.state.settings.adminEmail || "";
+                window.location.href = `mailto:${to}?subject=${encodeURIComponent("استفسار من طالب - منصة الصف الإلكتروني")}`;
+            },
+
+            /* الإحصائيات العامة */
+            renderPublicStats() {
+                const subs = this.state.submissions;
+                const total = subs.length;
+                document.getElementById("stat-total-subs").textContent = total;
+                if (total === 0) {
+                    document.getElementById("stat-pass-rate").textContent = "0%";
+                    document.getElementById("stat-avg-score").textContent = "0";
+                    document.getElementById("stat-max-score").textContent = "0";
+                    document.getElementById("stat-pass-circle").style.strokeDashoffset = 314;
+                    document.getElementById("stat-avg-circle").style.strokeDashoffset = 314;
+                    return;
+                }
+                const passed = subs.filter(s => s.score >= 60).length;
+                const passRate = Math.round((passed / total) * 100);
+                const avg = Math.round(subs.reduce((sum, s) => sum + s.score, 0) / total);
+                const max = Math.max(...subs.map(s => s.score));
+
+                document.getElementById("stat-pass-rate").textContent = `${passRate}%`;
+                document.getElementById("stat-avg-score").textContent = avg;
+                document.getElementById("stat-max-score").textContent = max;
+
+                const offsetPass = 314 - (314 * passRate) / 100;
+                const offsetAvg = 314 - (314 * avg) / 100;
+                document.getElementById("stat-pass-circle").style.strokeDashoffset = offsetPass;
+                document.getElementById("stat-avg-circle").style.strokeDashoffset = offsetAvg;
+            },
+
+            /* ==========================
+               إدارة الأدمن (PIN: 131010)
+               ========================== */
+            openAdminAuth() {
+                if (this.state.isAdmin) {
+                    this.navigate("admin");
+                    return;
+                }
+                document.getElementById("admin-pin-input").value = "";
+                document.getElementById("admin-pin-error").classList.add("hidden");
+                document.getElementById("admin-auth-modal").classList.remove("hidden");
+                setTimeout(() => document.getElementById("admin-pin-input").focus(), 100);
+            },
+
+            closeAdminAuth() {
+                document.getElementById("admin-auth-modal").classList.add("hidden");
+            },
+
+            verifyAdminPin() {
+                const pin = document.getElementById("admin-pin-input").value.trim();
+                if (pin === ADMIN_PIN) {
+                    this.state.isAdmin = true;
+                    this.closeAdminAuth();
+                    this.showToast("تم تسجيل دخول الأدمن بنجاح!", "success");
+                    this.navigate("admin");
+                } else {
+                    document.getElementById("admin-pin-error").classList.remove("hidden");
+                }
+            },
+
+            logoutAdmin() {
+                this.state.isAdmin = false;
+                this.showToast("تم تسجيل الخروج من لوحة الأدمن.", "info");
+                this.navigate("home");
+            },
+
+            updateNotifBadges() {
+                const unread = this.state.submissions.filter(s => !s.read).length;
+                const navBadge = document.getElementById("nav-notif-badge");
+                const tabBadge = document.getElementById("admin-tab-notif-count");
+                tabBadge.textContent = unread;
+                if (unread > 0) {
+                    navBadge.textContent = unread;
+                    navBadge.classList.remove("hidden");
+                } else {
+                    navBadge.classList.add("hidden");
+                }
+            },
+
+            switchAdminTab(tab) {
+                document.querySelectorAll(".adpanel").forEach(p => p.classList.add("hidden"));
+                document.getElementById(`adpanel-${tab}`).classList.remove("hidden");
+                document.querySelectorAll(".adtab-btn").forEach(b => {
+                    b.className = "adtab-btn px-4 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition flex items-center gap-2";
+                });
+                document.getElementById(`adtab-${tab}`).className = "adtab-btn px-4 py-2.5 rounded-xl text-sm font-bold bg-brand-600 text-white transition flex items-center gap-2";
+            },
+
+            renderAdminDashboard() {
+                this.updateNotifBadges();
+
+                const notifList = document.getElementById("admin-notifs-list");
+                if (this.state.submissions.length === 0) {
+                    notifList.innerHTML = `<p class="text-sm text-slate-400 text-center py-8">لا توجد إشعارات تسليم حتى الآن.</p>`;
+                } else {
+                    notifList.innerHTML = this.state.submissions.map(s => `
+                        <div class="p-4 rounded-2xl border ${s.read ? 'bg-slate-50 border-slate-200' : 'bg-sky-50 border-brand-200 shadow-sm'} flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl ${s.read ? 'bg-slate-200 text-slate-600' : 'bg-brand-600 text-white'} flex items-center justify-center shrink-0">
+                                    <i class="fa-solid fa-bell"></i>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-extrabold text-slate-800">قام الطالب <span class="text-brand-700">${s.studentName}</span> بإرسال النموذج</p>
+                                    <p class="text-xs text-slate-500">${s.gradeLabel} | ${s.semesterLabel} | ${s.timestamp}</p>
+                                </div>
+                            </div>
+                            <span class="px-3 py-1 rounded-full text-xs font-extrabold ${s.score >= 60 ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'} shrink-0">${s.score}/100</span>
+                        </div>
+                    `).join("");
+                }
+
+                const tbody = document.getElementById("admin-subs-tbody");
+                if (this.state.submissions.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-400">لا توجد نتائج مسجلة بعد.</td></tr>`;
+                } else {
+                    tbody.innerHTML = this.state.submissions.map((s, i) => `
+                        <tr class="hover:bg-slate-50">
+                            <td class="p-3 font-bold text-slate-500">${i + 1}</td>
+                            <td class="p-3 font-bold text-slate-800">${s.studentName}</td>
+                            <td class="p-3">${s.studentClass}</td>
+                            <td class="p-3">${s.gradeLabel}</td>
+                            <td class="p-3">${s.semesterLabel}</td>
+                            <td class="p-3"><span class="px-2.5 py-1 rounded-lg font-extrabold text-xs ${s.score >= 60 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${s.score} / 100</span></td>
+                            <td class="p-3 text-xs text-slate-500">${s.timestamp}</td>
+                        </tr>
+                    `).join("");
+                }
+
+                document.getElementById("admin-locks-semesters").innerHTML = [1, 2].map(s => {
+                    const locked = this.state.locks[`sem${s}`];
+                    return `
+                        <div class="p-4 rounded-2xl border border-slate-200 flex items-center justify-between">
+                            <span class="font-bold text-slate-800">الفصل الدراسي ${s === 1 ? 'الأول' : 'الثاني'}</span>
+                            <button onclick="app.toggleLock('sem${s}')" class="px-4 py-2 rounded-xl text-xs font-bold transition ${locked ? 'bg-rose-600 text-white' : 'bg-emerald-600 text-white'}">
+                                ${locked ? 'مغلق (اضغط للفتح)' : 'مفتوح (اضغط للقفل)'}
+                            </button>
+                        </div>
+                    `;
+                }).join("");
+
+                document.getElementById("admin-locks-grades").innerHTML = GRADES.map(g => {
+                    const locked = this.state.locks[g.id];
+                    return `
+                        <div class="p-4 rounded-2xl border border-slate-200 flex flex-col gap-3 justify-between">
+                            <span class="font-bold text-sm text-slate-800">${g.label}</span>
+                            <button onclick="app.toggleLock('${g.id}')" class="w-full py-2 rounded-xl text-xs font-bold transition ${locked ? 'bg-rose-600 text-white' : 'bg-emerald-600 text-white'}">
+                                ${locked ? 'مغلق 🔒' : 'مفتوح ✅'}
+                            </button>
+                        </div>
+                    `;
+                }).join("");
+
+                this.renderCustomQuestions();
+
+                document.getElementById("admin-email-input").value = this.state.settings.adminEmail || "";
+                document.getElementById("admin-webhook-input").value = this.state.settings.webhookUrl || "";
+            },
+
+            async markAllNotifsRead() {
+                if (!currentUser) return;
+                const unread = this.state.submissions.filter(s => !s.read && s.docId);
+                for (const s of unread) {
+                    try {
+                        await updateDoc(doc(db, "artifacts", appId, "public", "data", "submissions", s.docId), { read: true });
+                    } catch (e) {}
+                }
+                this.showToast("تم تحديد جميع الإشعارات كمقروءة على كل الأجهزة.", "success");
+            },
+
+            async toggleLock(key) {
+                if (!currentUser) return;
+                const newLocks = { ...this.state.locks, [key]: !this.state.locks[key] };
+                try {
+                    await setDoc(doc(db, "artifacts", appId, "public", "data", "platform_state", "locks"), newLocks);
+                    this.showToast("تم تحديث حالة القفل فوراً على جميع الأجهزة!", "info");
+                } catch (e) {
+                    this.showToast("تعذر تحديث حالة القفل.", "error");
+                }
+            },
+
+            /* زر سريع: قفل الكل فوراً أو فتح الكل على جميع الأجهزة */
+            async setAllLocks(lockedState) {
+                if (!currentUser) return;
+                const newLocks = {
+                    sem1: lockedState, sem2: lockedState,
+                    grade6: lockedState, grade7: lockedState, grade8: lockedState, grade9: lockedState
+                };
+                try {
+                    await setDoc(doc(db, "artifacts", appId, "public", "data", "platform_state", "locks"), newLocks);
+                    this.showToast(lockedState ? "تم قفل جميع الفصول والصفوف فوراً على كل الأجهزة!" : "تم فتح جميع الفصول والصفوف على كل الأجهزة!", "success");
+                } catch (e) {
+                    this.showToast("تعذر تنفيذ العملية.", "error");
+                }
+            },
+
+            async addCustomQuestion() {
+                if (!currentUser) return;
+                const q = document.getElementById("new-q-text").value.trim();
+                const grade = document.getElementById("new-q-grade").value;
+                const a = parseInt(document.getElementById("new-q-correct").value, 10);
+                const opts = [0,1,2,3].map(i => document.getElementById(`new-q-opt${i}`).value.trim());
+
+                if (!q || opts.some(o => !o)) {
+                    this.showToast("الرجاء تعبئة نص السؤال وجميع الخيارات الأربعة.", "error");
+                    return;
+                }
+                try {
+                    await addDoc(collection(db, "artifacts", appId, "public", "data", "custom_questions"), {
+                        id: Date.now(), grade, q, options: opts, a
+                    });
+                    document.getElementById("new-q-text").value = "";
+                    [0,1,2,3].forEach(i => document.getElementById(`new-q-opt${i}`).value = "");
+                    this.showToast("تمت إضافة السؤال ومزامنته على جميع الأجهزة!", "success");
+                } catch (e) {
+                    this.showToast("حدث خطأ أثناء حفظ السؤال.", "error");
+                }
+            },
+
+            async deleteCustomQuestion(docId) {
+                if (!currentUser || !docId) return;
+                try {
+                    await deleteDoc(doc(db, "artifacts", appId, "public", "data", "custom_questions", docId));
+                    this.showToast("تم حذف السؤال.", "info");
+                } catch (e) {}
+            },
+
+            renderCustomQuestions() {
+                const list = document.getElementById("custom-questions-list");
+                if (this.state.customQuestions.length === 0) {
+                    list.innerHTML = `<p class="text-xs text-slate-400">لا توجد أسئلة مخصصة مضافة حالياً.</p>`;
+                    return;
+                }
+                list.innerHTML = this.state.customQuestions.map(q => `
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
+                        <div>
+                            <span class="font-bold text-slate-800">${q.q}</span>
+                            <span class="text-slate-500 block">(${q.grade})</span>
+                        </div>
+                        <button onclick="app.deleteCustomQuestion('${q.docId}')" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 font-bold">حذف</button>
+                    </div>
+                `).join("");
+            },
+
+            async saveEmailSettings() {
+                if (!currentUser) return;
+                const newSettings = {
+                    adminEmail: document.getElementById("admin-email-input").value.trim(),
+                    webhookUrl: document.getElementById("admin-webhook-input").value.trim()
+                };
+                try {
+                    await setDoc(doc(db, "artifacts", appId, "public", "data", "platform_state", "settings"), newSettings);
+                    this.showToast("تم حفظ إعدادات البريد الإلكتروني ومزامنتها!", "success");
+                } catch (e) {
+                    this.showToast("تعذر حفظ الإعدادات.", "error");
+                }
+            },
+
+            copyAppsScript() {
+                const text = document.getElementById("apps-script-code").innerText;
+                const ta = document.createElement("textarea");
+                ta.value = text;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand("copy");
+                ta.remove();
+                this.showToast("تم نسخ كود Google Apps Script بنجاح!", "success");
+            },
+
+            exportData(format) {
+                if (this.state.submissions.length === 0) {
+                    this.showToast("لا توجد بيانات لتصديرها.", "warning");
+                    return;
+                }
+                let content = "", mime = "", ext = "";
+                if (format === "json") {
+                    content = JSON.stringify(this.state.submissions, null, 2);
+                    mime = "application/json"; ext = "json";
+                } else {
+                    const header = "اسم الطالب,الشعبة,الصف,الفصل,الدرجة,الوقت\n";
+                    const rows = this.state.submissions.map(s => `"${s.studentName}","${s.studentClass}","${s.gradeLabel}","${s.semesterLabel}",${s.score},"${s.timestamp}"`).join("\n");
+                    content = "\uFEFF" + header + rows;
+                    mime = "text/csv;charset=utf-8;"; ext = "csv";
+                }
+                const blob = new Blob([content], { type: mime });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `نتائج_الطلاب.${ext}`;
+                a.click();
+                URL.revokeObjectURL(url);
+            },
+
+            async clearAllSubmissions() {
+                if (!currentUser) return;
+                const subsColRef = collection(db, "artifacts", appId, "public", "data", "submissions");
+                try {
+                    const snap = await getDocs(subsColRef);
+                    for (const d of snap.docs) {
+                        await deleteDoc(doc(db, "artifacts", appId, "public", "data", "submissions", d.id));
+                    }
+                    this.showToast("تم مسح سجل النتائج من جميع الأجهزة.", "info");
+                } catch (e) {
+                    this.showToast("تعذر مسح السجل.", "error");
+                }
+            }
+        };
+
+        // إتاحة الكائن عالمياً للأزرار في HTML
+        window.app = app;
+
+        /* تشغيل التطبيق عند اكتمال تحميل الصفحة */
+        window.addEventListener("DOMContentLoaded", () => {
+            app.init();
+            document.getElementById("admin-pin-input").addEventListener("keyup", (e) => {
+                if (e.key === "Enter") app.verifyAdminPin();
+            });
+        });
+    </script>
+</body>
+</html>
